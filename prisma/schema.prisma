@@ -1,0 +1,84 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+ url = env("DATABASE_URL")
+}
+enum Role {
+ factory_owner
+ truck_owner
+ admin
+}
+enum TruckType {
+ open
+ container
+ refrigerated
+ trailer
+ tanker
+ Tyre_22
+ Tyre_16
+ Tyre_12
+ Tyre_10
+ Tyre_6
+ other
+}
+
+enum BookingStatus {
+ pending
+ confirmed
+ in_transit
+ completed
+ cancelled
+}
+
+model User {
+ id BigInt @id @default(autoincrement())
+ name String
+ phone String @unique
+ email String? @unique
+ passwordHash String
+ role Role
+//  firebaseUid String? @unique
+ createdAt DateTime @default(now())
+ trucks Truck[]
+ factoryBookings Booking[] @relation("FactoryBookings")
+ // truck owner side bookings resolved via Truck -> Booking
+}
+
+model Truck {
+ id BigInt @id @default(autoincrement())
+ ownerId BigInt
+ owner User @relation(fields: [ownerId], references: [id])
+ truckNumber String @unique
+ type TruckType
+ capacityTons Decimal 
+ lengthFt Decimal? 
+ widthFt Decimal? 
+ heightFt Decimal? 
+ availability Boolean @default(true)
+ currentCity String
+ verified Boolean @default(false)
+ createdAt DateTime @default(now())
+ bookings Booking[]
+ @@index([ownerId])
+ @@index([currentCity])
+ @@index([type])
+}
+
+model Booking {
+ id BigInt @id @default(autoincrement())
+ factoryId BigInt
+ factory User @relation("FactoryBookings", fields: [factoryId], references: [id])
+ truckId BigInt
+ truck Truck @relation(fields: [truckId], references: [id])
+ sourceCity String
+ destinationCity String
+ shipmentDate DateTime @db.Date
+ status BookingStatus @default(pending)
+ createdAt DateTime @default(now())
+ @@index([factoryId])
+ @@index([truckId])
+ @@index([status])
+ @@index([shipmentDate])
+}
